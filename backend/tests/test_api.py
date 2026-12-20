@@ -291,7 +291,7 @@ def test_reviewer_endpoints_are_role_protected_and_audited(client, session_facto
     queue = client.get("/api/reviewer/checkins").json()
     assert len(queue) == 1
     # the queue is a triage view: no clinical content, contact details or scores
-    assert set(queue[0]) == {"id", "user_name", "created_at", "baseline_risk", "safety_flag", "escalated"}
+    assert set(queue[0]) == {"id", "user_name", "created_at", "baseline_risk", "safety_flag", "escalated", "worse"}
     assert queue[0]["escalated"] is True and queue[0]["baseline_risk"] == "high"
 
     detail = client.get(f"/api/reviewer/checkins/{queue[0]['id']}").json()

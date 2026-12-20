@@ -11,7 +11,7 @@ from ..schemas import (
     EscalateIn, ReviewEventOut, ReviewerCheckinOut, ReviewerCheckinSummary, ReviewerMessageOut, ReviewerMessageSummary, ReviewIn, SupportReplyOut,
     ThreadMessageOut, UrgentAlertsOut,
 )
-from ..services import triage
+from ..services import trend, triage
 
 from iris_ml import URGENCY_INDEX, support  # noqa: E402  (importable once services.triage has put ml/ on the path)
 
@@ -26,7 +26,7 @@ _RISK_ORDER = case(
 )
 
 
-def _summary(c: CheckIn) -> ReviewerCheckinSummary:
+def _summary(c: CheckIn, worse: bool = False) -> ReviewerCheckinSummary:
     """Only what is needed to triage the queue. No answers, free text, contact details or scores."""
     return ReviewerCheckinSummary(
         id=c.id,
@@ -35,10 +35,11 @@ def _summary(c: CheckIn) -> ReviewerCheckinSummary:
         baseline_risk=c.baseline_risk,
         safety_flag=c.safety_flag,
         escalated=c.escalated,
+        worse=worse,
     )
 
 
-def _detail(c: CheckIn) -> ReviewerCheckinOut:
+def _detail(db: Session, c: CheckIn) -> ReviewerCheckinOut:
     u = c.user
     return ReviewerCheckinOut(
         id=c.id,
@@ -56,6 +57,7 @@ def _detail(c: CheckIn) -> ReviewerCheckinOut:
         is_minor=age_on(u.date_of_birth) < 18,
         emergency_contact=u.emergency_contact,
         date_of_birth=u.date_of_birth,
+        trend=trend.compute(db, u.id),
     )
 
 
@@ -74,7 +76,11 @@ def list_checkins(
     ).all()
     db.add(AuditLog(actor_id=reviewer.id, action="list_queue", target_type="checkin", target_id=f"{len(rows)} rows"))
     db.commit()
-    return [_summary(c) for c in rows]
+    # shortcut: one trend query per student on the page, fine at prototype size; precompute if the queue grows large
+    worse = {uid: trend.compute(db, uid).status == "worse" for uid in {c.user_id for c in rows}}
+    rank = {"high": 1, "medium": 2, "low": 3}
+    rows = sorted(rows, key=lambda c: (0 if c.escalated else rank.get(c.baseline_risk, 4), not worse[c.user_id]))   # stable: keeps newest-first
+    return [_summary(c, worse[c.user_id]) for c in rows]
 
 
 @router.get("/checkins/{checkin_id}", response_model=ReviewerCheckinOut)
@@ -87,7 +93,7 @@ def get_checkin(
         raise HTTPException(404, "Check-in not found")
     db.add(AuditLog(actor_id=reviewer.id, action="view_checkin", target_type="checkin", target_id=str(checkin_id)))
     db.commit()
-    return _detail(row)
+    return _detail(db, row)
 
 
 # --- messages (the chat): the human review queue ------------------------------------------------------------------------------------------------

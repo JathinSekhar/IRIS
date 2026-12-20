@@ -178,6 +178,7 @@ class ReviewerCheckinSummary(BaseModel):
     baseline_risk: str
     safety_flag: bool
     escalated: bool
+    worse: bool = False               # behaviour over time says getting worse
 
 
 class ReviewerCheckinOut(BaseModel):
@@ -196,6 +197,7 @@ class ReviewerCheckinOut(BaseModel):
     is_minor: bool
     emergency_contact: str | None
     date_of_birth: date
+    trend: "TrendOut"
 
 
 RegisterOut.model_rebuild()
@@ -493,6 +495,7 @@ class CaseDetailOut(BaseModel):
     video_used: bool = False
     urgent: bool = False
     reason: str | None = None
+    trend: "TrendOut | None" = None
 
 
 class MyCaseOut(BaseModel):
@@ -613,3 +616,7 @@ class TrendOut(BaseModel):
     checkins: list[TrendCheckin]      # completed check-ins, oldest first, at most 6
     weekly: list[int]                 # medium + high messages in each of the last 4 weeks, oldest first
     message_worse: bool
+
+
+ReviewerCheckinOut.model_rebuild()
+CaseDetailOut.model_rebuild()
