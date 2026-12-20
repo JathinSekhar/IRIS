@@ -9,7 +9,7 @@ from ..deps import require_doctor
 from ..models import AuditLog, ConsultCase, ConsultDecline, DoctorProfile, SessionNote, User
 from ..deps import age_on
 from ..schemas import (
-    CaseDetailOut, CaseSummaryOut, DoctorAvailabilityIn, DoctorMeOut, MyCaseOut, OfferOut, SessionNoteIn, SessionNoteOut, SignalIn, SignalOut, ThreadMessageIn,
+    AiNotesOut, CaseDetailOut, CaseSummaryOut, DoctorAvailabilityIn, DoctorMeOut, MyCaseOut, OfferOut, SessionNoteIn, SessionNoteOut, SignalIn, SignalOut, ThreadMessageIn,
     ThreadMessageOut,
 )
 from ..services import case_summary, consult, trend
@@ -207,6 +207,14 @@ def case_detail(case_id: int, doctor: User = Depends(require_doctor), db: Sessio
     return CaseDetailOut(case_id=case.id, state=case.state, full_name=u.full_name, age=age, is_minor=age < 18, guardian_name=u.guardian_name,
                          guardian_consent_status=u.guardian_consent_status, phone=u.phone, emergency_contact=u.emergency_contact,
                          video_used=case.video_used, urgent=case.urgent, reason=case.reason, trend=trend.compute(db, case.user_id))
+
+
+@router.post("/cases/{case_id}/ai-notes", response_model=AiNotesOut)
+def case_ai_notes(case_id: int, doctor: User = Depends(require_doctor), db: Session = Depends(get_db)) -> AiNotesOut:
+    """AI notes for a case this doctor accepted, on request. Same rules as for reviewers."""
+    from .reviewer import ai_notes_out
+
+    return ai_notes_out(db, doctor, _my_accepted(db, case_id, doctor).user_id)
 
 
 @router.post("/cases/{case_id}/call", response_model=SignalOut, status_code=status.HTTP_201_CREATED)

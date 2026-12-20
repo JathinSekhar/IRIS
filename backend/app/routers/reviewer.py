@@ -8,7 +8,7 @@ from ..db import get_db
 from ..deps import age_on, require_reviewer
 from ..models import AuditLog, CheckIn, Message, Prediction, Review, User
 from ..schemas import (
-    EscalateIn, ReviewEventOut, ReviewerCheckinOut, ReviewerCheckinSummary, ReviewerMessageOut, ReviewerMessageSummary, ReviewIn, SupportReplyOut,
+    AiNotesOut, EscalateIn, ReviewEventOut, ReviewerCheckinOut, ReviewerCheckinSummary, ReviewerMessageOut, ReviewerMessageSummary, ReviewIn, SupportReplyOut,
     ThreadMessageOut, UrgentAlertsOut,
 )
 from ..services import trend, triage
@@ -94,6 +94,24 @@ def get_checkin(
     db.add(AuditLog(actor_id=reviewer.id, action="view_checkin", target_type="checkin", target_id=str(checkin_id)))
     db.commit()
     return _detail(db, row)
+
+
+def ai_notes_out(db: Session, viewer: User, user_id) -> AiNotesOut:
+    """Shared by reviewers and doctors: audited, message text only, and a failure is just 'not available'."""
+    db.add(AuditLog(actor_id=viewer.id, action="ai_notes", target_type="user", target_id=str(user_id)))
+    db.commit()
+    got = trend.ai_notes(trend.recent_texts(db, user_id))
+    if got is None:
+        return AiNotesOut(available=False, disclosure=trend.AI_NOTES_DISCLOSURE)
+    return AiNotesOut(available=True, worries=got[0], warning_signs=got[1], disclosure=trend.AI_NOTES_DISCLOSURE)
+
+
+@router.post("/checkins/{checkin_id}/ai-notes", response_model=AiNotesOut)
+def checkin_ai_notes(checkin_id: int, reviewer: User = Depends(require_reviewer), db: Session = Depends(get_db)) -> AiNotesOut:
+    row = db.get(CheckIn, checkin_id)
+    if row is None:
+        raise HTTPException(404, "Check-in not found")
+    return ai_notes_out(db, reviewer, row.user_id)
 
 
 # --- messages (the chat): the human review queue ------------------------------------------------------------------------------------------------

@@ -618,5 +618,19 @@ class TrendOut(BaseModel):
     message_worse: bool
 
 
+
+class AiNote(BaseModel):
+    label: str
+    count: int
+
+
+class AiNotesOut(BaseModel):
+    """Worries and warning signs an AI found in the student's recent messages. A guess, never a decision; not stored."""
+    available: bool
+    worries: list[AiNote] = []
+    warning_signs: list[AiNote] = []
+    disclosure: str
+
+
 ReviewerCheckinOut.model_rebuild()
 CaseDetailOut.model_rebuild()
