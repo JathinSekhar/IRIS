@@ -25,8 +25,7 @@ import type {
   Profile,
   ProfileInput,
   ConsultHistory,
-  Conversation,
-} from './types'
+  Conversation, AiNotes } from './types'
 
 export class ApiError extends Error {
   status: number
@@ -135,6 +134,8 @@ export const api = {
   skipCheckin: () => post<CheckinResult>('/api/checkin', { skipped: true }),
   reviewerQueue: () => request<ReviewerCheckinSummary[]>('/api/reviewer/checkins'),
   reviewerCheckin: (id: number) => request<ReviewerCheckin>(`/api/reviewer/checkins/${id}`),
+  reviewerAiNotes: (checkinId: number) => post<AiNotes>(`/api/reviewer/checkins/${checkinId}/ai-notes`),
+  doctorAiNotes: (caseId: number) => post<AiNotes>(`/api/doctor/cases/${caseId}/ai-notes`),
   sendMessage: (text: string, conversation_id?: string) =>
     post<ChatMessage>('/api/messages', conversation_id && conversation_id !== 'earlier' ? { text, conversation_id } : { text }),
   rateMessage: (id: number, helpful: boolean) => post<ChatMessage>(`/api/messages/${id}/feedback`, { helpful }),

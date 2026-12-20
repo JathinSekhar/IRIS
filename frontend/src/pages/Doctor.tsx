@@ -68,7 +68,7 @@ function OfferCard({ o, busy, onAccept, onDecline }: { o: DoctorOffer; busy: boo
   )
 }
 
-const REASON_LABEL: Record<string, string> = { urgent_message: 'Urgent message', high_checkin: 'High check-in', reviewer: 'Suggested by a reviewer', self_help: "Suggestions didn't help" }
+const REASON_LABEL: Record<string, string> = { urgent_message: 'Urgent message', high_checkin: 'High check-in', reviewer: 'Suggested by a reviewer', self_help: "Suggestions didn't help", trend: 'Getting worse over time' }
 
 /** One of the doctor's cases with a short summary. The full summary is on the case page. */
 function CaseRow({ c }: { c: DoctorCase }) {

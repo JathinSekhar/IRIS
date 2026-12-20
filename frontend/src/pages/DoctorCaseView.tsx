@@ -5,10 +5,11 @@ import CaseSummarySimple from '../components/CaseSummarySimple'
 import ConsultThread from '../components/ConsultThread'
 import VideoCall from '../components/VideoCall'
 import { Alert, Button, Card, Textarea, cx } from '../components/ui'
+import { TrendPanel } from '../components/TrendPanel'
 import { api, ApiError } from '../lib/api'
 import type { CaseDetail, CaseSummary, SessionNote, SessionNoteInput, YesNo } from '../lib/types'
 
-const REASON_LABEL: Record<string, string> = { urgent_message: 'Urgent message', high_checkin: 'High check-in', reviewer: 'Suggested by a reviewer', self_help: "Suggestions didn't help" }
+const REASON_LABEL: Record<string, string> = { urgent_message: 'Urgent message', high_checkin: 'High check-in', reviewer: 'Suggested by a reviewer', self_help: "Suggestions didn't help", trend: 'Getting worse over time' }
 const RISK_LABEL: Record<string, string> = { low: 'Low', medium: 'Medium', high: 'High' }
 const MODE_LABEL: Record<string, string> = { chat: 'Chat', video: 'Video', both: 'Chat and video' }
 const YESNO_LABEL: Record<string, string> = { yes: 'Yes', no: 'No', not_assessed: 'Not assessed' }
@@ -393,6 +394,8 @@ export default function DoctorCaseView() {
 
             </section>
           )}
+
+          {detail?.trend && <TrendPanel trend={detail.trend} loadNotes={() => api.doctorAiNotes(detail.case_id)} />}
 
           {summary && <CaseSummarySimple s={summary} />}
         </aside>

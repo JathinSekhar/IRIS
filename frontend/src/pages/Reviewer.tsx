@@ -2,6 +2,7 @@ import { AlertTriangle, ShieldAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Card, Spinner, cx } from '../components/ui'
 import ReviewerMessages from './ReviewerMessages'
+import { TrendPanel } from '../components/TrendPanel'
 import { api, ApiError } from '../lib/api'
 import { BAND_LABEL } from '../lib/questionnaire'
 import type { Answer, Question, Questionnaire, ReviewerCheckin, ReviewerCheckinSummary, UrgentAlerts } from '../lib/types'
@@ -98,6 +99,7 @@ function CheckinQueue() {
                         {new Date(r.created_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
                       </span>
                     </span>
+                    {r.worse && <span className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 ring-1 ring-inset ring-red-200">Getting worse</span>}
                     <RiskBadge risk={r.baseline_risk} />
                   </button>
                 </li>
@@ -135,6 +137,8 @@ function Detail({ c, qn }: { c: ReviewerCheckin; qn: Questionnaire }) {
         </div>
         <RiskBadge risk={c.baseline_risk} />
       </div>
+
+      <TrendPanel trend={c.trend} loadNotes={() => api.reviewerAiNotes(c.id)} />
 
       {safety.flag && (
         <div className={cx('mt-5 flex gap-3 rounded-lg border p-4 text-sm', safety.escalate ? 'border-red-200 bg-red-50 text-red-900' : 'border-amber-200 bg-amber-50 text-amber-900')}>

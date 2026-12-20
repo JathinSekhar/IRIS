@@ -111,6 +111,7 @@ export interface ReviewerCheckinSummary {
   baseline_risk: 'unknown' | 'low' | 'medium' | 'high'
   safety_flag: boolean
   escalated: boolean
+  worse: boolean
 }
 
 export interface ReviewerCheckin {
@@ -141,6 +142,7 @@ export interface ReviewerCheckin {
   is_minor: boolean
   emergency_contact: string | null
   date_of_birth: string
+  trend: Trend
 }
 
 export interface RegisterResult {
@@ -216,7 +218,7 @@ export interface DoctorMe {
 
 export interface DoctorOfferPrompt {
   id: number
-  reason: 'urgent_message' | 'high_checkin' | 'reviewer' | 'self_help'
+  reason: 'urgent_message' | 'high_checkin' | 'reviewer' | 'self_help' | 'trend'
   title: string
   body: string
 }
@@ -238,7 +240,7 @@ export interface DoctorOffer {
   created_at: string
   source: string
   urgent: boolean
-  reason: 'urgent_message' | 'high_checkin' | 'reviewer' | 'self_help' | null
+  reason: 'urgent_message' | 'high_checkin' | 'reviewer' | 'self_help' | 'trend' | null
   waiting_minutes: number
   overdue: boolean
   priority: 'low' | 'medium' | 'high' | null
@@ -288,7 +290,8 @@ export interface CaseDetail {
   emergency_contact: string | null
   video_used: boolean
   urgent: boolean
-  reason: 'urgent_message' | 'high_checkin' | 'reviewer' | 'self_help' | null
+  reason: 'urgent_message' | 'high_checkin' | 'reviewer' | 'self_help' | 'trend' | null
+  trend: Trend | null
 }
 export interface SessionNote extends SessionNoteInput {
   case_id: number
@@ -329,7 +332,7 @@ export interface DoctorCase {
   first_name: string
   state: string
   urgent: boolean
-  reason: 'urgent_message' | 'high_checkin' | 'reviewer' | 'self_help' | null
+  reason: 'urgent_message' | 'high_checkin' | 'reviewer' | 'self_help' | 'trend' | null
   accepted_at: string | null
 }
 
@@ -386,4 +389,25 @@ export interface ReviewerMessage {
   policy_version: string
   reply_shown: SupportReply
   history: ReviewEvent[]
+}
+
+// --- behaviour over time (reviewers and doctors only) -------------------------------------------------------------------------------------------
+export interface TrendCheckin {
+  created_at: string
+  phq9: number | null
+  gad7: number | null
+  risk: string
+}
+export interface Trend {
+  status: 'worse' | 'steady' | 'better' | 'unknown'
+  reasons: string[]
+  checkins: TrendCheckin[]
+  weekly: number[]
+  message_worse: boolean
+}
+export interface AiNotes {
+  available: boolean
+  worries: { label: string; count: number }[]
+  warning_signs: { label: string; count: number }[]
+  disclosure: string
 }
