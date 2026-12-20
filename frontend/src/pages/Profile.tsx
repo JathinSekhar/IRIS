@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { Alert, Button, Card, cx, Field, Input, Select, Spinner } from '../components/ui'
 import { api, ApiError } from '../lib/api'
+import { hasNumber } from '../lib/phone'
 import type { ConsultHistory, Profile as ProfileData, ProfileInput, ThreadMessage } from '../lib/types'
 
 // The same choices as the sign-up form.
@@ -168,6 +169,9 @@ export default function Profile() {
     e.preventDefault()
     if (!form) return
     if (!form.full_name.trim()) { setError('Enter your name.'); return }
+    if (!hasNumber(form.phone ?? '') || !hasNumber(form.emergency_contact ?? '')) {
+      setError('Phone and emergency contact are required, each with a phone number.'); return
+    }
     setBusy(true)
     setError('')
     try {
@@ -230,10 +234,10 @@ export default function Profile() {
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Phone" optional>
+            <Field label="Phone">
               {(id) => <Input id={id} value={form.phone ?? ''} onChange={set('phone')} maxLength={32} type="tel" autoComplete="tel" />}
             </Field>
-            <Field label="Emergency contact" optional hint="Name and phone.">
+            <Field label="Emergency contact" hint="Name and phone of someone we can reach if you may be in serious danger.">
               {(id, d) => <Input id={id} aria-describedby={d} value={form.emergency_contact ?? ''} onChange={set('emergency_contact')} maxLength={200} />}
             </Field>
           </div>

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { homeFor, useAuth } from '../auth/AuthContext'
 import { Alert, Button, Field, Input, Select } from '../components/ui'
 import { ApiError } from '../lib/api'
+import { hasNumber } from '../lib/phone'
 import type { RegisterPayload } from '../lib/types'
 
 function ageFrom(dob: string): number | null {
@@ -18,7 +19,6 @@ function ageFrom(dob: string): number | null {
 
 const EMAIL = /^\S+@\S+\.\S+$/
 type Errors = Partial<Record<string, string>>
-
 export default function Register() {
   const { register } = useAuth()
   const navigate = useNavigate()
@@ -44,6 +44,8 @@ export default function Register() {
     if (age === null) e.date_of_birth = 'Enter your date of birth.'
     else if (age < 13) e.date_of_birth = 'You need to be at least 13 to use IRIS.'
     else if (age > 100) e.date_of_birth = 'Enter a valid date of birth.'
+    if (!hasNumber(f.phone)) e.phone = 'Enter a phone number we can reach you on.'
+    if (!hasNumber(f.emergency_contact)) e.emergency_contact = 'Enter a name and phone number.'
     if (minor) {
       if (!f.guardian_name.trim()) e.guardian_name = "Enter your parent or guardian's name."
       if (!EMAIL.test(f.guardian_email.trim())) e.guardian_email = 'Enter a valid email address.'
@@ -58,8 +60,8 @@ export default function Register() {
     setErrors(e)
     if (Object.keys(e).length) return
     const body: RegisterPayload = { full_name: f.full_name.trim(), email: f.email.trim(), password: f.password,
-      date_of_birth: f.date_of_birth, language: f.language }
-    for (const k of ['gender', 'occupation', 'phone', 'emergency_contact'] as const) if (f[k].trim()) body[k] = f[k].trim()
+      date_of_birth: f.date_of_birth, language: f.language, phone: f.phone.trim(), emergency_contact: f.emergency_contact.trim() }
+    for (const k of ['gender', 'occupation'] as const) if (f[k].trim()) body[k] = f[k].trim()
     if (minor) { body.guardian_name = f.guardian_name.trim(); body.guardian_email = f.guardian_email.trim() }
     setBusy(true)
     try {
@@ -164,11 +166,14 @@ export default function Register() {
         )}
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Phone" optional>
-            {(id) => <Input id={id} type="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} />}
+          <Field label="Phone" error={errors.phone}>
+            {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.phone} type="tel" autoComplete="tel"
+              value={f.phone} onChange={set('phone')} />}
           </Field>
-          <Field label="Emergency contact" optional hint="Name and phone.">
-            {(id, d) => <Input id={id} aria-describedby={d} value={f.emergency_contact} onChange={set('emergency_contact')} />}
+          <Field label="Emergency contact" error={errors.emergency_contact}
+            hint="Name and phone of someone we can reach if you may be in serious danger.">
+            {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.emergency_contact}
+              value={f.emergency_contact} onChange={set('emergency_contact')} />}
           </Field>
         </div>
 

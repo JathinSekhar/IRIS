@@ -15,24 +15,29 @@ from app.services.questionnaire import BY_ID, QUESTIONS, is_visible
 
 # Option indices follow the questionnaire definition: frequency 0 = Not at all .. 3 = Nearly every day.
 REVIEWER = {"full_name": "Dr. Meera Iyer", "email": "reviewer.demo@example.com", "password": "Demo-Reviewer-2026",
-            "date_of_birth": "1985-02-02"}
+            "date_of_birth": "1985-02-02",
+            "phone": "+91 90000 00011", "emergency_contact": "Rohan Iyer, +91 90000 10011"}
 
 # A fictional clinician for the sandbox. The registration number is deliberately not a real one.
 DOCTOR = {"full_name": "Dr. Kavya Menon", "email": "doctor.demo@example.com", "password": "Demo-Doctor-2026",
-          "date_of_birth": "1986-04-11"}
+          "date_of_birth": "1986-04-11",
+          "phone": "+91 90000 00012", "emergency_contact": "Anand Menon, +91 90000 10012"}
 DOCTOR_PROFILE = {"specialty": "Clinical psychology (test account)", "registration_number": "TEST-000000 (not a real registration)",
                   "languages": ["English", "Hindi", "Malayalam"]}
 
 # More fictional staff, so a demo can show two doctors racing for one request and two reviewers sharing the queue.
 EXTRA_DOCTORS = [
-    ({"full_name": "Dr. Farah Siddiqui", "email": "doctor2.demo@example.com", "password": "Demo-Doctor2-2026", "date_of_birth": "1983-09-17"},
+    ({"full_name": "Dr. Farah Siddiqui", "email": "doctor2.demo@example.com", "password": "Demo-Doctor2-2026", "date_of_birth": "1983-09-17",
+     "phone": "+91 90000 00013", "emergency_contact": "Imran Siddiqui, +91 90000 10013"},
      {"specialty": "Psychiatry (test account)", "registration_number": "TEST-000002 (not a real registration)", "languages": ["English", "Hindi", "Urdu"]}),
-    ({"full_name": "Dr. Vikram Desai", "email": "doctor3.demo@example.com", "password": "Demo-Doctor3-2026", "date_of_birth": "1989-01-23"},
+    ({"full_name": "Dr. Vikram Desai", "email": "doctor3.demo@example.com", "password": "Demo-Doctor3-2026", "date_of_birth": "1989-01-23",
+     "phone": "+91 90000 00014", "emergency_contact": "Meena Desai, +91 90000 10014"},
      {"specialty": "Counselling psychology (test account)", "registration_number": "TEST-000003 (not a real registration)",
       "languages": ["English", "Marathi", "Gujarati"]}),
 ]
 EXTRA_REVIEWERS = [
-    {"full_name": "Anjali Nair", "email": "reviewer2.demo@example.com", "password": "Demo-Reviewer2-2026", "date_of_birth": "1990-07-08"},
+    {"full_name": "Anjali Nair", "email": "reviewer2.demo@example.com", "password": "Demo-Reviewer2-2026", "date_of_birth": "1990-07-08",
+     "phone": "+91 90000 00015", "emergency_contact": "Kiran Nair, +91 90000 10015"},
 ]
 # Every ready-made staff account, in the order the docs list them.
 REVIEWERS = [REVIEWER, *EXTRA_REVIEWERS]
@@ -183,8 +188,8 @@ def render_markdown() -> str:
         w("| Field | Enter |\n| --- | --- |")
         w(f"| Full name | {s['full_name']} |\n| Email | `{s['email']}` |\n| Password | `{s['password']}` |\n"
           f"| Date of birth | {s['date_of_birth']} (shown as day-month-year in the browser) |\n| Gender | {s['gender']} |\n"
-          f"| Occupation | {s['occupation']} |\n| Preferred language | English |\n| Phone (optional) | {s['phone']} |\n"
-          f"| Emergency contact (optional) | {s['emergency_contact']} |\n")
+          f"| Occupation | {s['occupation']} |\n| Preferred language | English |\n| Phone | {s['phone']} |\n"
+          f"| Emergency contact | {s['emergency_contact']} |\n")
         w("Then tick the consent box and **Agree and continue**.\n")
         w("### Check-in answers (in the order the app asks them)\n")
         w("Answer exactly as shown. 'Frequency' questions have four buttons: Not at all, Several days, More than half the days, Nearly every day.\n")

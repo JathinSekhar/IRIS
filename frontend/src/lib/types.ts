@@ -156,8 +156,8 @@ export interface RegisterPayload {
   gender?: string
   occupation?: string
   language?: string
-  phone?: string
-  emergency_contact?: string
+  phone: string
+  emergency_contact: string
   guardian_name?: string
   guardian_email?: string
 }

@@ -64,8 +64,8 @@ Turn **on duty** on, then: open requests appear (only age, urgency and check-in 
 | Gender | Female |
 | Occupation | Student |
 | Preferred language | English |
-| Phone (optional) | +91 90000 00001 |
-| Emergency contact (optional) | Suresh Rao, +91 90000 10001 |
+| Phone | +91 90000 00001 |
+| Emergency contact | Suresh Rao, +91 90000 10001 |
 
 Then tick the consent box and **Agree and continue**.
 
@@ -123,8 +123,8 @@ Answer exactly as shown. 'Frequency' questions have four buttons: Not at all, Se
 | Gender | Male |
 | Occupation | Working |
 | Preferred language | English |
-| Phone (optional) | +91 90000 00002 |
-| Emergency contact (optional) | Neha Verma, +91 90000 10002 |
+| Phone | +91 90000 00002 |
+| Emergency contact | Neha Verma, +91 90000 10002 |
 
 Then tick the consent box and **Agree and continue**.
 
@@ -182,8 +182,8 @@ Answer exactly as shown. 'Frequency' questions have four buttons: Not at all, Se
 | Gender | Male |
 | Occupation | Student |
 | Preferred language | English |
-| Phone (optional) | +91 90000 00003 |
-| Emergency contact (optional) | Kavita Mehta, +91 90000 10003 |
+| Phone | +91 90000 00003 |
+| Emergency contact | Kavita Mehta, +91 90000 10003 |
 
 Then tick the consent box and **Agree and continue**.
 

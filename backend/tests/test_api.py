@@ -53,6 +53,8 @@ ADULT = {
     "email": "Priya@Example.com",
     "password": "correct-horse-battery",
     "date_of_birth": "2000-05-01",
+    "phone": "+91 90000 00099",
+    "emergency_contact": "Ravi Sharma, +91 90000 10099",
 }
 
 
@@ -182,7 +184,7 @@ def test_metadata_cannot_grant_reviewer_role(client, fake):
     register(client, **{})
     client.post("/api/auth/logout")
     # someone calls Supabase sign-up directly with the public key and smuggles in a role
-    fake.sign_up("sneaky@example.com", "pw-pw-pw-pw-1", {"full_name": "S", "date_of_birth": "1999-01-01", "role": "reviewer"}, "")
+    fake.sign_up("sneaky@example.com", "pw-pw-pw-pw-1", {"full_name": "S", "date_of_birth": "1999-01-01", "phone": "+91 90000 00098", "emergency_contact": "X, +91 90000 10098", "role": "reviewer"}, "")
     r = client.post("/api/auth/login", json={"email": "sneaky@example.com", "password": "pw-pw-pw-pw-1"})
     assert r.status_code == 200 and r.json()["role"] == "user"
     assert client.get("/api/reviewer/checkins").status_code == 403
@@ -347,3 +349,10 @@ def test_missing_supabase_keys_give_a_clear_error_not_a_crash(session_factory, m
             assert c.get("/api/health").status_code == 200
     finally:
         app.dependency_overrides.clear()
+
+
+def test_phone_and_emergency_contact_are_required_and_must_hold_a_number(client):
+    for bad in ({"phone": ""}, {"phone": "12345"}, {"emergency_contact": "Mum"}, {"emergency_contact": "   "}):
+        assert register(client, **bad).status_code == 422, bad
+    assert client.post("/api/auth/register", json={k: v for k, v in ADULT.items() if k != "phone"}).status_code == 422
+    assert register(client).status_code == 201

@@ -9,7 +9,7 @@ from app.models import User
 from devtools import demo_data as dd
 from tests.test_messages import env, signup  # noqa: F401
 
-EDIT = {"full_name": "  Ananya   R. Rao ", "gender": "Female", "occupation": "Working", "language": "hi", "phone": " ",
+EDIT = {"full_name": "  Ananya   R. Rao ", "gender": "Female", "occupation": "Working", "language": "hi", "phone": " +91 90000 00001 ",
         "emergency_contact": "Suresh Rao, +91 90000 10001"}
 
 
@@ -33,7 +33,7 @@ def test_changes_are_saved_tidied_and_shown_in_the_header(env):
         signup(c, dd.NORMAL.signup, dd.NORMAL.answers)
         p = c.post("/api/profile", json=EDIT).json()
         assert p["full_name"] == "Ananya R. Rao" and p["occupation"] == "Working" and p["language"] == "hi"
-        assert p["phone"] is None                                   # a blank field is cleared, not stored as spaces
+        assert p["phone"] == "+91 90000 00001"                      # tidied, not stored with spaces
         assert c.get("/api/profile").json()["emergency_contact"] == "Suresh Rao, +91 90000 10001"
         assert c.get("/api/auth/me").json()["full_name"] == "Ananya R. Rao"
 
@@ -56,7 +56,8 @@ def test_bad_values_are_refused(env):
     with TestClient(app) as c:
         signup(c, dd.NORMAL.signup, dd.NORMAL.answers)
         for bad in ({**EDIT, "full_name": "   "}, {**EDIT, "phone": "9" * 40}, {**EDIT, "emergency_contact": "x" * 201},
-                    {**EDIT, "language": ""}, {k: v for k, v in EDIT.items() if k != "full_name"}):
+                    {**EDIT, "language": ""}, {**EDIT, "phone": " "}, {**EDIT, "phone": "12345"},
+                    {**EDIT, "emergency_contact": "Mum"}, {k: v for k, v in EDIT.items() if k != "phone"}, {k: v for k, v in EDIT.items() if k != "full_name"}):
             assert c.post("/api/profile", json=bad).status_code == 422, bad
         assert c.get("/api/profile").json()["full_name"] == dd.NORMAL.signup["full_name"]
 

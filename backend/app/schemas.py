@@ -1,9 +1,21 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator
 
 from .services.questionnaire import Answer
+
+
+def _has_number(v: str) -> str:
+    """Both contact fields must hold a phone number someone could actually call or text (a high-risk case may need it)."""
+    v = v.strip()
+    if sum(c.isdigit() for c in v) < 7:
+        raise ValueError("Enter a phone number with at least 7 digits.")
+    return v
+
+
+Phone = Annotated[str, Field(max_length=32), AfterValidator(_has_number)]
+EmergencyContact = Annotated[str, Field(max_length=200), AfterValidator(_has_number)]
 
 
 class RegisterIn(BaseModel):
@@ -14,8 +26,8 @@ class RegisterIn(BaseModel):
     gender: str | None = Field(default=None, max_length=32)
     occupation: str | None = Field(default=None, max_length=32)
     language: str = Field(default="en", max_length=16)
-    phone: str | None = Field(default=None, max_length=32)
-    emergency_contact: str | None = Field(default=None, max_length=200)
+    phone: Phone
+    emergency_contact: EmergencyContact
     guardian_name: str | None = Field(default=None, max_length=120)
     guardian_email: EmailStr | None = None
 
@@ -42,8 +54,8 @@ class ProfileMeta(BaseModel):
     gender: str | None = Field(default=None, max_length=32)
     occupation: str | None = Field(default=None, max_length=32)
     language: str = Field(default="en", max_length=16)
-    phone: str | None = Field(default=None, max_length=32)
-    emergency_contact: str | None = Field(default=None, max_length=200)
+    phone: Phone
+    emergency_contact: EmergencyContact
     guardian_name: str | None = Field(default=None, max_length=120)
     guardian_email: str | None = Field(default=None, max_length=254)
 
@@ -122,8 +134,8 @@ class ProfileIn(BaseModel):
     gender: str | None = Field(default=None, max_length=32)
     occupation: str | None = Field(default=None, max_length=32)
     language: str = Field(default="en", min_length=2, max_length=16)
-    phone: str | None = Field(default=None, max_length=32)
-    emergency_contact: str | None = Field(default=None, max_length=200)
+    phone: Phone
+    emergency_contact: EmergencyContact
 
     @field_validator("full_name")
     @classmethod
@@ -133,7 +145,7 @@ class ProfileIn(BaseModel):
             raise ValueError("Name is required")
         return v
 
-    @field_validator("gender", "occupation", "phone", "emergency_contact")
+    @field_validator("gender", "occupation")
     @classmethod
     def _blank_is_none(cls, v: str | None) -> str | None:
         return (v.strip() or None) if v is not None else None
