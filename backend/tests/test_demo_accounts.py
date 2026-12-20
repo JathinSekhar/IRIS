@@ -128,3 +128,23 @@ def test_the_ml_walkthrough_uses_the_same_people_messages_and_scores():
         assert u.answers["a1"] in text
         assert f"PHQ-9 {e['phq9']}, GAD-7 {e['gad7']}, C-SSRS tier {e['safety_tier']}" in text
         assert f"| {e['baseline_risk']} |" in text
+
+
+def test_vivek_shows_getting_worse(env):
+    from devtools.demo_history import add_history
+
+    vivek = next(u for u in dd.READY_USERS if u.key == "ready_high")
+    with TestClient(app) as c:
+        signup(c, vivek.signup)
+        add_history(c, env)
+        assert c.post("/api/checkin", json={"answers": vivek.answers}).status_code == 201
+        c.post("/api/auth/logout")
+        assert c.post("/api/auth/register", json=dd.REVIEWER).status_code == 201
+        with env() as s:
+            s.scalar(select(User).where(User.email == dd.REVIEWER["email"])).role = "reviewer"
+            s.commit()
+        top = c.get("/api/reviewer/checkins").json()[0]
+        assert top["user_name"] == "Vivek Sharma" and top["worse"] is True
+        t = c.get(f"/api/reviewer/checkins/{top['id']}").json()["trend"]
+    assert t["status"] == "worse" and any("PHQ-9 went from 12 to 23" in r for r in t["reasons"])
+    assert any("Worrying messages on" in r for r in t["reasons"]) and sum(t["weekly"]) == 3

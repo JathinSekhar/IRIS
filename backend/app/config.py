@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     # A GOAL for the team, never a promise to the person: nothing the person reads mentions this number.
     doctor_wait_goal_minutes: int = 5
 
-    consent_version: str = "2026-10"
+    consent_version: str = "2026-12"
     checkin_valid_days: int = 14
     checkin_skip_snooze_hours: int = 24
 

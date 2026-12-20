@@ -117,7 +117,7 @@ def test_a_minor_is_flagged_on_the_offer_and_the_case(env):
              "guardian_name": "Suresh Rao", "guardian_email": "guardian@example.com"}
     with TestClient(app) as c:
         c.post("/api/auth/register", json=minor)
-        c.post("/api/consent", json={"version": "2026-10"})
+        c.post("/api/consent", json={"version": "2026-12"})
         case_id = ask(c).json()["id"]
         add_doctor(c, env)
         doctor_login(c)

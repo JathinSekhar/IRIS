@@ -128,7 +128,7 @@ def setup_aman() -> None:
     """Aman signs up, agrees and completes a low-risk check-in off camera, so the video shows only what matters: his message."""
     with httpx.Client(base_url=API, timeout=30) as c:
         assert c.post("/api/auth/register", json=AMAN).status_code == 201
-        assert c.post("/api/consent", json={"version": "2026-10"}).status_code == 200
+        assert c.post("/api/consent", json={"version": "2026-12"}).status_code == 200
         assert c.post("/api/checkin", json={"answers": dd.NORMAL.answers}).status_code == 201
 
 

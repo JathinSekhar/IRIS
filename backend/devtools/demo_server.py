@@ -96,8 +96,11 @@ def seed_patient(user) -> None:
     with TestClient(app, base_url="https://testserver") as c:   # https: online the login cookie is Secure and plain http drops it
         if ACCESS_PASSWORD:
             c.cookies.set(ACCESS_COOKIE, ACCESS_TOKEN)   # in the jar, not a fixed header, so the login cookie is sent too
-        for path, body in (("/api/auth/register", user.signup), ("/api/consent", {"version": settings.consent_version}),
-                           ("/api/checkin", {"answers": user.answers})):
+        steps = [("/api/auth/register", user.signup), ("/api/consent", {"version": settings.consent_version}), ("/api/checkin", {"answers": user.answers})]
+        for i, (path, body) in enumerate(steps):
+            if i == 2 and user.key == "ready_high":
+                from devtools.demo_history import add_history
+                add_history(c, db.SessionLocal)          # two weeks of history first, so the reviewer sees "Getting worse"
             r = c.post(path, json=body)
             if r.status_code not in (200, 201):
                 raise SystemExit(f"could not create {user.signup['email']}: {path} {r.status_code} {r.text}")

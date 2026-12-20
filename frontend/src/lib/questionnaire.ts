@@ -27,7 +27,7 @@ export function pruneAnswers(questions: Question[], answers: Answers): Answers {
   return Object.fromEntries(Object.entries(answers).filter(([id]) => keep.has(id)))
 }
 
-export const CONSENT_VERSION = '2026-10'
+export const CONSENT_VERSION = '2026-12'
 
 export const BAND_LABEL: Record<string, string> = {
   minimal: 'Minimal',

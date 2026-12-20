@@ -43,7 +43,7 @@ def test_a_high_check_in_offers_a_doctor(env):
     with TestClient(app) as c:
         r = c.post("/api/auth/register", json=dd.HIGH.signup)
         assert r.status_code == 201
-        c.post("/api/consent", json={"version": "2026-10"})
+        c.post("/api/consent", json={"version": "2026-12"})
         out = c.post("/api/checkin", json={"answers": dd.HIGH.answers}).json()
         assert out["offer_doctor"] is True and out["show_crisis_resources"] is True
         assert offer(c)["reason"] == "high_checkin"
@@ -52,7 +52,7 @@ def test_a_high_check_in_offers_a_doctor(env):
 def test_a_low_check_in_does_not_offer_a_doctor(env):
     with TestClient(app) as c:
         c.post("/api/auth/register", json=dd.NORMAL.signup)
-        c.post("/api/consent", json={"version": "2026-10"})
+        c.post("/api/consent", json={"version": "2026-12"})
         assert c.post("/api/checkin", json={"answers": dd.NORMAL.answers}).json()["offer_doctor"] is False
         assert offer(c) is None
 

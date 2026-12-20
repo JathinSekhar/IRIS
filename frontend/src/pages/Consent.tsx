@@ -76,7 +76,8 @@ export default function Consent() {
           className="mt-0.5 size-4.5 rounded border-slate-300 accent-brand-800" />
         <span>
           I understand that IRIS is a screening and support tool, not a medical diagnosis, and I agree to my answers being
-          stored and reviewed by trained staff.
+          stored and reviewed by trained staff. IRIS follows how you are doing over time from your check-ins and chats, and AI may list
+          the worries you mention for the people supporting you.
         </span>
       </label>
 
