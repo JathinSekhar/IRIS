@@ -1,8 +1,8 @@
-import { AlertTriangle, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, ShieldAlert, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Card, Field, Select, Spinner, Textarea, cx } from '../components/ui'
 import { api, ApiError } from '../lib/api'
-import type { Priority, ReviewerMessage, ReviewerMessageSummary } from '../lib/types'
+import type { AiNote, Priority, ReviewerMessage, ReviewerMessageSummary } from '../lib/types'
 
 const PRIORITY_STYLE: Record<string, string> = {
   high: 'bg-red-50 text-red-800 ring-red-200',
@@ -153,6 +153,61 @@ function OfferDoctor({ messageId }: { messageId: number }) {
   )
 }
 
+/** On request only: a short AI note beside the student's own words. It never changes the priority. */
+function MessageAiNote({ id }: { id: number }) {
+  const [note, setNote] = useState<AiNote | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState('')
+  async function get() {
+    setBusy(true)
+    setFailed('')
+    try {
+      setNote(await api.reviewerMessageAiNote(id))
+    } catch (e) {
+      setFailed(e instanceof ApiError ? e.message : 'The AI note isn\u2019t available right now.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (note) {
+    return note.available ? (
+      <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500"><Sparkles className="size-3.5" aria-hidden /> AI note</p>
+        <p className="mt-1 text-slate-800">{note.note}</p>
+        <p className="mt-1 text-xs text-slate-500">{note.disclosure}</p>
+      </div>
+    ) : <p className="mt-3 text-sm text-slate-500">The AI note isn&rsquo;t available right now.</p>
+  }
+  return (
+    <div className="mt-3">
+      <Button variant="secondary" onClick={() => void get()} loading={busy}><Sparkles className="size-4" aria-hidden /> AI note</Button>
+      {failed && <p className="mt-2 text-sm text-red-700">{failed}</p>}
+    </div>
+  )
+}
+
+function ChatContext({ m }: { m: ReviewerMessage }) {
+  if (m.conversation.length < 2) return null
+  return (
+    <>
+      <h3 className="mt-6 text-sm font-medium text-slate-900">The whole chat</h3>
+      <p className="mt-1 text-xs text-slate-500">{m.conversation.length} messages in this chat, oldest first. This message is marked.</p>
+      <ol className="mt-2 space-y-2 text-sm">
+        {m.conversation.map((t) => (
+          <li key={t.id} aria-current={t.id === m.id} className={cx('rounded-lg border p-3', t.id === m.id ? 'border-slate-400 bg-slate-50' : 'border-slate-200')}>
+            <p className="flex justify-between gap-3 text-xs text-slate-500">
+              <span>{when(t.created_at)}{t.id === m.id && <span className="font-medium text-slate-700"> · this message</span>}</span>
+              <span className="capitalize">{t.priority}</span>
+            </p>
+            <p className="mt-1 whitespace-pre-wrap text-slate-900">{t.text}</p>
+            {t.reply && <p className="mt-1.5 border-l-2 border-slate-200 pl-2 text-xs text-slate-600">IRIS: {t.reply}</p>}
+          </li>
+        ))}
+      </ol>
+    </>
+  )
+}
+
 function MessageDetail({ m, onChange }: { m: ReviewerMessage; onChange: (d: ReviewerMessage) => void }) {
   const [to, setTo] = useState<'medium' | 'high'>(m.priority === 'medium' ? 'high' : 'medium')
   const [reason, setReason] = useState('')
@@ -199,6 +254,7 @@ function MessageDetail({ m, onChange }: { m: ReviewerMessage; onChange: (d: Revi
 
       <h3 className="mt-6 text-sm font-medium text-slate-900">Their message</h3>
       <blockquote className="mt-2 whitespace-pre-wrap border-l-2 border-brand-400 bg-slate-50 py-2.5 pl-4 pr-3 text-sm leading-relaxed text-slate-800">{m.text}</blockquote>
+      <MessageAiNote key={m.id} id={m.id} />
 
       <h3 className="mt-6 text-sm font-medium text-slate-900">Why it has this priority</h3>
       <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-2">
@@ -231,6 +287,8 @@ function MessageDetail({ m, onChange }: { m: ReviewerMessage; onChange: (d: Revi
         {m.reply_shown.self_help.length > 0 && <p className="mt-1">Suggested: {m.reply_shown.self_help.map((s) => s.title).join(', ')}.</p>}
         {m.reply_shown.show_crisis_resources && <p className="mt-1 font-medium text-brand-800">Helplines were shown to them.</p>}
       </div>
+
+      <ChatContext m={m} />
 
       {m.history.length > 0 && (
         <>

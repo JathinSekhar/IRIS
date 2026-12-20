@@ -37,6 +37,9 @@ export function TrendPanel({ trend, loadNotes }: { trend: Trend; loadNotes: () =
   const [failed, setFailed] = useState('')
   const s = STATUS[trend.status]
   const peak = Math.max(1, ...trend.weekly)
+  const [week, setWeek] = useState<number | null>(null)
+  const weeks = trend.weeks ?? []
+  const range = (w: Trend['weeks'][number]) => `${fmtDay(w.start)}–${fmtDay(w.end)}`
 
   async function getNotes() {
     setBusy(true)
@@ -60,6 +63,12 @@ export function TrendPanel({ trend, loadNotes }: { trend: Trend; loadNotes: () =
           {s.label}
         </span>
       </div>
+
+      {trend.summary && (
+        <p className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800">
+          <span className="font-medium">Now: </span>{trend.summary}
+        </p>
+      )}
 
       {trend.reasons.length > 0 && (
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700">
@@ -87,18 +96,35 @@ export function TrendPanel({ trend, loadNotes }: { trend: Trend; loadNotes: () =
         </div>
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Worrying messages per week</p>
-          <div className="mt-2 flex h-14 items-end gap-2" role="img"
-            aria-label={`${trend.weekly.join(', ')} medium or high messages per week, oldest first`}>
+          <div className="mt-2 flex h-20 items-end gap-2">
             {trend.weekly.map((n, i) => (
-              <div key={i} className="flex flex-1 flex-col items-center gap-1">
-                <div className={cx('w-full rounded-t', n ? 'bg-red-400' : 'bg-slate-200')} style={{ height: `${Math.max(6, (n / peak) * 40)}px` }} />
-                <span className="text-[11px] text-slate-500">{n}</span>
-              </div>
+              <button key={i} type="button" disabled={!n} onClick={() => setWeek(week === i ? null : i)} aria-pressed={week === i}
+                aria-label={`${weeks[i] ? range(weeks[i]) : `Week ${i + 1}`}: ${n} worrying message${n === 1 ? '' : 's'}${n ? (n === 1 ? ', show it' : ', show them') : ''}`}
+                className={cx('flex flex-1 flex-col items-center gap-1 rounded', n > 0 && 'cursor-pointer hover:opacity-80', week === i && 'ring-2 ring-slate-400 ring-offset-2')}>
+                <span className="text-[11px] font-medium text-slate-600">{n}</span>
+                <span className={cx('w-full rounded-t', n ? 'bg-red-400' : 'bg-slate-200')} style={{ height: `${Math.max(6, (n / peak) * 40)}px` }} />
+                <span className="whitespace-nowrap text-[10px] text-slate-500">{weeks[i] ? range(weeks[i]) : ''}</span>
+              </button>
             ))}
           </div>
-          <p className="mt-1 text-[11px] text-slate-400">Last 4 weeks, oldest first</p>
+          <p className="mt-1 text-[11px] text-slate-400">Click a bar to see its messages</p>
         </div>
       </div>
+
+      {week !== null && weeks[week] && (
+        <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
+          <p className="text-xs font-medium text-slate-600">Worrying messages, {range(weeks[week])}</p>
+          <ul className="mt-1.5 divide-y divide-slate-100 text-sm">
+            {weeks[week].messages.map((m) => (
+              <li key={m.id} className="flex gap-3 py-1.5">
+                <span className="w-14 shrink-0 text-xs text-slate-500">{fmtDay(m.created_at)}</span>
+                <span className="min-w-0 flex-1 text-slate-800">{m.text}</span>
+                <span className="shrink-0 text-xs capitalize text-slate-600">{m.priority}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="mt-4 border-t border-slate-200 pt-4">
         {notes ? (

@@ -12,6 +12,7 @@ from app.models import CheckIn, Message, Prediction
 from devtools import demo_data as dd
 
 OLDER_CHECKIN_DAYS = 16
+DEMO_CHAT = "0f1e2d3c-4b5a-4968-8776-655443322110"        # one fictional chat, so the reviewer sees the messages in context
 WORRYING = [(10, "I feel like a burden to everyone"), (6, "I hate my life"), (3, "Nobody would notice if I was gone")]
 
 
@@ -27,7 +28,7 @@ def add_history(c, sessions) -> None:
         s.get(CheckIn, r.json()["id"]).created_at = _back(OLDER_CHECKIN_DAYS)
         s.commit()
     for days, text in WORRYING:
-        m = c.post("/api/messages", json={"text": text})
+        m = c.post("/api/messages", json={"text": text, "conversation_id": DEMO_CHAT})
         assert m.status_code == 201, m.text
         with sessions() as s:
             s.get(Message, m.json()["id"]).created_at = _back(days)

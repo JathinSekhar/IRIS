@@ -568,6 +568,21 @@ class ReviewEventOut(BaseModel):
     created_at: datetime
 
 
+class ChatTurnOut(BaseModel):
+    """One turn of the chat around a message, for context: what the person wrote and the start of what IRIS replied."""
+    id: int
+    text: str
+    created_at: datetime
+    priority: str
+    reply: str
+
+
+class AiNoteOut(BaseModel):
+    available: bool
+    note: str | None = None
+    disclosure: str
+
+
 class ReviewerMessageOut(BaseModel):
     id: int
     user_id: str
@@ -590,6 +605,7 @@ class ReviewerMessageOut(BaseModel):
     policy_version: str
     reply_shown: SupportReplyOut
     history: list[ReviewEventOut]
+    conversation: list[ChatTurnOut] = []    # the whole chat this message belongs to, oldest first
 
 
 class EscalateIn(BaseModel):
@@ -609,6 +625,19 @@ class TrendCheckin(BaseModel):
     risk: str
 
 
+class TrendWeekMessage(BaseModel):
+    id: int
+    text: str
+    created_at: datetime
+    priority: str
+
+
+class TrendWeek(BaseModel):
+    start: datetime
+    end: datetime
+    messages: list[TrendWeekMessage]     # the medium + high messages this week's bar counts, oldest first
+
+
 class TrendOut(BaseModel):
     """Behaviour over time, for reviewers and doctors only. Rules decide the status; nothing here is shown to the student."""
     status: Literal["worse", "steady", "better", "unknown"]
@@ -616,6 +645,8 @@ class TrendOut(BaseModel):
     checkins: list[TrendCheckin]      # completed check-ins, oldest first, at most 6
     weekly: list[int]                 # medium + high messages in each of the last 4 weeks, oldest first (a count of messages, for the bars)
     message_worse: bool
+    summary: str = ""                 # where the student is now, in one or two plain sentences, written by rules
+    weeks: list[TrendWeek] = []       # the same 4 weeks with their dates and the messages behind each bar
 
 
 
@@ -634,3 +665,40 @@ class AiNotesOut(BaseModel):
 
 ReviewerCheckinOut.model_rebuild()
 CaseDetailOut.model_rebuild()
+
+
+# --- the student-first reviewer screen ------------------------------------------------------------------------------------------------------------
+
+class ReviewerStudentRow(BaseModel):
+    """One row per student in the reviewer queue. No message text, answers or contact details."""
+    user_id: str
+    full_name: str
+    priority: Literal["low", "medium", "high", "unknown"]
+    worse: bool
+    waiting_messages: int
+    oldest_waiting_at: datetime | None
+    last_activity_at: datetime
+    reviewed: bool                     # "Done for now" since the last check-in or message
+    reviewed_at: datetime | None
+    reviewed_by: str | None
+
+
+class StudentMessageOut(BaseModel):
+    id: int
+    text: str
+    created_at: datetime
+    priority: str
+    status: str
+
+
+class StudentRecordOut(ReviewerStudentRow):
+    email: str
+    age: int
+    is_minor: bool
+    occupation: str | None
+    language: str
+    phone: str | None
+    emergency_contact: str | None
+    checkin: ReviewerCheckinOut | None   # the latest completed check-in
+    trend: TrendOut
+    messages: list[StudentMessageOut]    # newest first, at most 10

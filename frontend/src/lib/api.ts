@@ -5,8 +5,8 @@ import type {
   Questionnaire,
   RegisterPayload,
   RegisterResult,
-  ReviewerCheckin,
-  ReviewerCheckinSummary,
+  ReviewerStudentRow,
+  StudentRecord,
   ReviewerMessage,
   ReviewerMessageSummary,
   UrgentAlerts,
@@ -25,7 +25,7 @@ import type {
   Profile,
   ProfileInput,
   ConsultHistory,
-  Conversation, AiNotes } from './types'
+  Conversation, AiNote, AiNotes } from './types'
 
 export class ApiError extends Error {
   status: number
@@ -132,9 +132,11 @@ export const api = {
   questionnaire: () => request<Questionnaire>('/api/checkin/questionnaire'),
   submitCheckin: (answers: Answers) => post<CheckinResult>('/api/checkin', { answers }),
   skipCheckin: () => post<CheckinResult>('/api/checkin', { skipped: true }),
-  reviewerQueue: () => request<ReviewerCheckinSummary[]>('/api/reviewer/checkins'),
-  reviewerCheckin: (id: number) => request<ReviewerCheckin>(`/api/reviewer/checkins/${id}`),
-  reviewerAiNotes: (checkinId: number) => post<AiNotes>(`/api/reviewer/checkins/${checkinId}/ai-notes`),
+  reviewerStudents: () => request<ReviewerStudentRow[]>('/api/reviewer/students'),
+  reviewerStudent: (id: string) => request<StudentRecord>(`/api/reviewer/students/${id}`),
+  reviewerStudentDone: (id: string) => post<{ reviewed: boolean }>(`/api/reviewer/students/${id}/reviewed`),
+  reviewerStudentOfferDoctor: (id: string) => post<{ offered: boolean; reason: string | null }>(`/api/reviewer/students/${id}/offer-doctor`),
+  reviewerStudentAiNotes: (id: string) => post<AiNotes>(`/api/reviewer/students/${id}/ai-notes`),
   doctorAiNotes: (caseId: number) => post<AiNotes>(`/api/doctor/cases/${caseId}/ai-notes`),
   sendMessage: (text: string, conversation_id?: string) =>
     post<ChatMessage>('/api/messages', conversation_id && conversation_id !== 'earlier' ? { text, conversation_id } : { text }),
@@ -150,6 +152,7 @@ export const api = {
     post<Consult>('/api/consults', { share, share_ai, offer_id }),
   doctorOffer: () => request<DoctorOfferPrompt | null>('/api/consults/offer'),
   dismissOffer: (id: number) => post<void>(`/api/consults/offer/${id}/dismiss`),
+  reviewerMessageAiNote: (messageId: number) => post<AiNote>(`/api/reviewer/messages/${messageId}/ai-note`),
   reviewerOfferDoctor: (messageId: number) => post<{ offered: boolean; reason: string | null }>(`/api/reviewer/messages/${messageId}/offer-doctor`),
   cancelConsult: (id: number) => post<Consult>(`/api/consults/${id}/cancel`),
   doctorOffers: () => request<DoctorOffer[]>('/api/doctor/offers'),

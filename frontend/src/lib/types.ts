@@ -389,6 +389,7 @@ export interface ReviewerMessage {
   policy_version: string
   reply_shown: SupportReply
   history: ReviewEvent[]
+  conversation: { id: number; text: string; created_at: string; priority: string; reply: string }[]
 }
 
 // --- behaviour over time (reviewers and doctors only) -------------------------------------------------------------------------------------------
@@ -404,10 +405,44 @@ export interface Trend {
   checkins: TrendCheckin[]
   weekly: number[]
   message_worse: boolean
+  summary: string
+  weeks: { start: string; end: string; messages: { id: number; text: string; created_at: string; priority: string }[] }[]
+}
+export interface AiNote {
+  available: boolean
+  note: string | null
+  disclosure: string
 }
 export interface AiNotes {
   available: boolean
   worries: { label: string; count: number }[]
   warning_signs: { label: string; count: number }[]
   disclosure: string
+}
+
+/** One row per student in the reviewer queue (no message text, answers or contact details). */
+export interface ReviewerStudentRow {
+  user_id: string
+  full_name: string
+  priority: 'low' | 'medium' | 'high' | 'unknown'
+  worse: boolean
+  waiting_messages: number
+  oldest_waiting_at: string | null
+  last_activity_at: string
+  reviewed: boolean
+  reviewed_at: string | null
+  reviewed_by: string | null
+}
+
+export interface StudentRecord extends ReviewerStudentRow {
+  email: string
+  age: number
+  is_minor: boolean
+  occupation: string | null
+  language: string
+  phone: string | null
+  emergency_contact: string | null
+  checkin: ReviewerCheckin | null
+  trend: Trend
+  messages: { id: number; text: string; created_at: string; priority: string; status: string }[]
 }

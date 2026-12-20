@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -8,8 +9,8 @@ from ..db import get_db
 from ..deps import age_on, require_reviewer
 from ..models import AuditLog, CheckIn, Message, Prediction, Review, User
 from ..schemas import (
-    AiNotesOut, EscalateIn, ReviewEventOut, ReviewerCheckinOut, ReviewerCheckinSummary, ReviewerMessageOut, ReviewerMessageSummary, ReviewIn, SupportReplyOut,
-    ThreadMessageOut, UrgentAlertsOut,
+    AiNoteOut, AiNotesOut, ChatTurnOut, EscalateIn, ReviewEventOut, ReviewerCheckinOut, ReviewerCheckinSummary, ReviewerMessageOut, ReviewerMessageSummary, ReviewerStudentRow, ReviewIn,
+    StudentMessageOut, StudentRecordOut, SupportReplyOut, ThreadMessageOut, UrgentAlertsOut,
 )
 from ..services import trend, triage
 
@@ -46,7 +47,7 @@ def _detail(db: Session, c: CheckIn) -> ReviewerCheckinOut:
         user_id=str(u.id),
         user_name=u.full_name,
         user_email=u.email,
-        created_at=c.created_at,
+        created_at=_aware(c.created_at),
         skipped=c.skipped,
         baseline_risk=c.baseline_risk,
         safety_flag=c.safety_flag,
@@ -123,7 +124,7 @@ _PENDING_FIRST = case((Prediction.status == triage.PENDING, 0), else_=1)
 def _message_summary(m: Message) -> ReviewerMessageSummary:
     p = m.prediction
     return ReviewerMessageSummary(
-        id=m.id, user_name=m.user.full_name, created_at=m.created_at, priority=p.urgency, status=p.status,
+        id=m.id, user_name=m.user.full_name, created_at=_aware(m.created_at), priority=p.urgency, status=p.status,
         rule_flagged=p.rule_level != "none", reviewer_raised=any(r.kind == "escalation" for r in m.reviews), baseline_floor=p.baseline_floor,
         opened=p.first_opened_at is not None, urgent=p.message_urgent,
     )
@@ -133,14 +134,28 @@ def _message_detail(db: Session, m: Message) -> ReviewerMessageOut:
     p, u = m.prediction, m.user
     checkin = db.get(CheckIn, p.checkin_id) if p.checkin_id else None
     return ReviewerMessageOut(
-        id=m.id, user_id=str(u.id), user_name=u.full_name, user_email=u.email, text=m.text, created_at=m.created_at,
+        id=m.id, user_id=str(u.id), user_name=u.full_name, user_email=u.email, text=m.text, created_at=_aware(m.created_at),
         priority=p.urgency, initial_priority=p.initial_urgency, status=p.status, rule_level=p.rule_level, rule_hits=list(p.rule_hits or []),
         baseline_floor=p.baseline_floor, baseline_known=p.baseline_known, baseline_risk=checkin.baseline_risk if checkin else None,
         checkin_id=p.checkin_id, reasons=list(p.reasons or []), reviewer_note=p.reviewer_note, model_version=p.model_version,
         policy_version=p.policy_version, reply_shown=SupportReplyOut(**p.reply),
         history=[ReviewEventOut(id=r.id, kind=r.kind, from_urgency=r.from_urgency, to_urgency=r.to_urgency, notes=r.notes,
                                 reviewer_name=r.reviewer_name, created_at=r.created_at) for r in m.reviews],
+        conversation=[ChatTurnOut(id=t.id, text=t.text, created_at=_aware(t.created_at), priority=t.prediction.urgency if t.prediction else "unknown",
+                                  reply=" ".join(x for x in ((t.prediction.reply or {}).get("intro"), (t.prediction.reply or {}).get("listening")) if x) if t.prediction else "")
+                      for t in _chat(db, m)],
     )
+
+
+def _chat(db: Session, m: Message) -> list[Message]:
+    """The chat a message belongs to, oldest first. A message from before chats existed stands alone."""
+    if not m.conversation_id:
+        return [m]
+    # shortcut: the newest 50 turns of the chat, enough for context; page it if chats get much longer
+    rows = db.scalars(select(Message).options(joinedload(Message.prediction))
+                      .where(Message.user_id == m.user_id, Message.conversation_id == m.conversation_id)
+                      .order_by(Message.created_at.desc(), Message.id.desc()).limit(50)).unique().all()
+    return list(reversed(rows))
 
 
 def _load(db: Session, message_id: int) -> Message:
@@ -270,6 +285,17 @@ def consult_note(case_id: int, reviewer: User = Depends(require_reviewer), db: S
             "emergency_services_contacted": n.emergency_services_contacted, "created_at": n.created_at}
 
 
+@router.post("/messages/{message_id}/ai-note", response_model=AiNoteOut)
+def message_ai_note(message_id: int, reviewer: User = Depends(require_reviewer), db: Session = Depends(get_db)) -> AiNoteOut:
+    """A short AI note on one message, made only when a reviewer asks. Audited; it never changes the priority."""
+    m = _load(db, message_id)
+    db.add(AuditLog(actor_id=reviewer.id, action="ai_note", target_type="message", target_id=str(message_id)))
+    db.commit()
+    before = [t.text for t in _chat(db, m) if t.id != m.id and t.created_at <= m.created_at]
+    note = trend.ai_message_note(m.text, before)
+    return AiNoteOut(available=note is not None, note=note, disclosure=trend.AI_NOTE_DISCLOSURE)
+
+
 @router.post("/messages/{message_id}/offer-doctor")
 def offer_doctor(message_id: int, reviewer: User = Depends(require_reviewer), db: Session = Depends(get_db)) -> dict:
     """Suggest a doctor to the person who wrote this message. Only an offer: the person decides, and nothing is shared unless they say yes."""
@@ -282,3 +308,119 @@ def offer_doctor(message_id: int, reviewer: User = Depends(require_reviewer), db
         raise HTTPException(409, "This person already has a doctor request.")
     o = consult.make_offer(db, m.user_id, "reviewer", message_id=m.id, created_by=reviewer.id)
     return {"offered": o is not None, "reason": o.reason if o else None}
+
+
+# --- students: one row per person, everything about them on one page ---------------------------------------------------------------------------
+
+_RANK = {"high": 0, "medium": 1, "low": 2, "unknown": 3}
+
+
+def _aware(t: datetime) -> datetime:
+    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)      # SQLite drops the zone
+
+
+def _student_row(db: Session, u: User, checkins: list[CheckIn], messages: list[Message], marks: dict) -> ReviewerStudentRow:
+    """Priority is the highest of the latest check-in and any message still waiting: nothing here ever lowers what the rules set."""
+    latest = checkins[0] if checkins else None
+    levels = ["high" if latest.escalated else latest.baseline_risk] if latest else []
+    waiting = [m for m in messages if m.prediction.status == triage.PENDING]
+    levels += [m.prediction.urgency for m in waiting]
+    priority = min(levels, key=lambda v: _RANK.get(v, 3), default="unknown")
+    last = max([_aware(c.created_at) for c in checkins] + [_aware(m.created_at) for m in messages])
+    mark = marks.get(u.id)
+    reviewed = mark is not None and _aware(mark[0]) >= last
+    return ReviewerStudentRow(
+        user_id=str(u.id), full_name=u.full_name, priority=priority if priority in _RANK else "unknown",
+        worse=trend.compute(db, u.id).status == "worse", waiting_messages=len(waiting),
+        oldest_waiting_at=min((_aware(m.created_at) for m in waiting), default=None), last_activity_at=last,
+        reviewed=reviewed, reviewed_at=_aware(mark[0]) if mark else None, reviewed_by=mark[1] if mark else None,
+    )
+
+
+def _marks(db: Session, user_ids: list) -> dict:
+    """The latest "Done for now" per student, from the audit log: (when, reviewer name)."""
+    rows = db.execute(
+        select(AuditLog.target_id, AuditLog.created_at, User.full_name).join(User, User.id == AuditLog.actor_id, isouter=True)
+        .where(AuditLog.action == "student_reviewed", AuditLog.target_id.in_([str(i) for i in user_ids])).order_by(AuditLog.created_at)
+    ).all()
+    return {uuid.UUID(r.target_id): (r.created_at, r.full_name) for r in rows}     # later rows win
+
+
+def _activity(db: Session, user_ids: list) -> tuple[dict, dict]:
+    cs, ms = {}, {}
+    for c in db.scalars(select(CheckIn).where(CheckIn.user_id.in_(user_ids), CheckIn.skipped.is_(False)).order_by(CheckIn.created_at.desc())):
+        cs.setdefault(c.user_id, []).append(c)
+    for m in db.scalars(select(Message).join(Prediction).options(joinedload(Message.prediction))
+                        .where(Message.user_id.in_(user_ids)).order_by(Message.created_at.desc())).unique():
+        ms.setdefault(m.user_id, []).append(m)
+    return cs, ms
+
+
+@router.get("/students", response_model=list[ReviewerStudentRow])
+def list_students(reviewer: User = Depends(require_reviewer), db: Session = Depends(get_db)) -> list[ReviewerStudentRow]:
+    """Everyone with a check-in or a message. Not yet "done for now" first, then highest priority, then getting worse, then most recent."""
+    users = db.scalars(select(User).where(User.role == "user")).all()
+    ids = [u.id for u in users]
+    cs, ms = _activity(db, ids)
+    marks = _marks(db, ids)
+    # shortcut: one trend query per student, fine at prototype size; page or precompute if the student list grows large
+    rows = [_student_row(db, u, cs.get(u.id, []), ms.get(u.id, []), marks) for u in users if u.id in cs or u.id in ms]
+    rows.sort(key=lambda r: r.last_activity_at, reverse=True)
+    rows.sort(key=lambda r: (r.reviewed, _RANK[r.priority], not r.worse))
+    db.add(AuditLog(actor_id=reviewer.id, action="list_students", target_type="user", target_id=f"{len(rows)} rows"))
+    db.commit()
+    return rows
+
+
+def _student(db: Session, user_id: uuid.UUID) -> User:
+    u = db.get(User, user_id)
+    if u is None or u.role != "user":
+        raise HTTPException(404, "Student not found")
+    return u
+
+
+@router.get("/students/{user_id}", response_model=StudentRecordOut)
+def get_student(user_id: uuid.UUID, reviewer: User = Depends(require_reviewer), db: Session = Depends(get_db)) -> StudentRecordOut:
+    """Everything about one student on one page. Every call is written to the audit log."""
+    u = _student(db, user_id)
+    cs, ms = _activity(db, [u.id])
+    checkins, messages = cs.get(u.id, []), ms.get(u.id, [])
+    if not checkins and not messages:
+        raise HTTPException(404, "Nothing to review for this student yet")
+    row = _student_row(db, u, checkins, messages, _marks(db, [u.id]))
+    db.add(AuditLog(actor_id=reviewer.id, action="view_student", target_type="user", target_id=str(u.id)))
+    db.commit()
+    age = age_on(u.date_of_birth)
+    return StudentRecordOut(
+        **row.model_dump(), email=u.email, age=age, is_minor=age < 18, occupation=u.occupation, language=u.language,
+        phone=u.phone, emergency_contact=u.emergency_contact, checkin=_detail(db, checkins[0]) if checkins else None,
+        trend=trend.compute(db, u.id),
+        messages=[StudentMessageOut(id=m.id, text=m.text, created_at=_aware(m.created_at), priority=m.prediction.urgency, status=m.prediction.status)
+                  for m in messages[:10]],
+    )
+
+
+@router.post("/students/{user_id}/reviewed")
+def mark_student_reviewed(user_id: uuid.UUID, reviewer: User = Depends(require_reviewer), db: Session = Depends(get_db)) -> dict:
+    """"Done for now": the student stays in the list, lower down, until a new check-in or message brings them back to the top."""
+    u = _student(db, user_id)
+    db.add(AuditLog(actor_id=reviewer.id, action="student_reviewed", target_type="user", target_id=str(u.id)))
+    db.commit()
+    return {"reviewed": True}
+
+
+@router.post("/students/{user_id}/offer-doctor")
+def offer_doctor_to_student(user_id: uuid.UUID, reviewer: User = Depends(require_reviewer), db: Session = Depends(get_db)) -> dict:
+    """Same as offering from a message: only an offer, the student decides."""
+    from ..services import consult
+
+    u = _student(db, user_id)
+    if consult.live_case(db, u.id) is not None:
+        raise HTTPException(409, "This person already has a doctor request.")
+    o = consult.make_offer(db, u.id, "reviewer", created_by=reviewer.id)
+    return {"offered": o is not None, "reason": o.reason if o else None}
+
+
+@router.post("/students/{user_id}/ai-notes", response_model=AiNotesOut)
+def student_ai_notes(user_id: uuid.UUID, reviewer: User = Depends(require_reviewer), db: Session = Depends(get_db)) -> AiNotesOut:
+    return ai_notes_out(db, reviewer, _student(db, user_id).id)
