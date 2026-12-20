@@ -159,7 +159,8 @@ class ConsultMessage(Base):
 class DoctorOffer(Base):
     """IRIS (or a reviewer) offering the person a doctor. Only an offer: nothing is shared and no case exists until the person says yes.
 
-    reason: urgent_message (an explicit message in the chat) | high_checkin (their safety answers set a High floor) | reviewer (a reviewer suggested it).
+    reason: urgent_message (an explicit message in the chat) | high_checkin (their safety answers set a High floor) | reviewer (a reviewer suggested it)
+    | trend (behaviour over time says they are getting worse).
     resolution: accepted | dismissed, set when the person answers. An unresolved offer is shown until they do.
     """
 

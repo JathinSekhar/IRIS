@@ -48,6 +48,10 @@ def submit(body: CheckinIn, user: User = Depends(get_current_user), db: Session 
         from ..services import consult
 
         offered = consult.make_offer(db, user.id, "high_checkin") is not None
+    if not row.skipped:
+        from ..services import consult
+
+        consult.offer_for_trend(db, user.id)
     return CheckinOut(
         id=row.id,
         skipped=row.skipped,

@@ -5,7 +5,7 @@ status says it is trying, says it cannot say how long, and keeps the helplines i
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -226,6 +226,23 @@ def make_offer(db: Session, user_id, reason: str, message_id: int | None = None,
     db.commit()
     db.refresh(o)
     return o
+
+
+def recently_dismissed(db: Session, user_id, days: int = 7) -> bool:
+    """True when the person said no to a doctor offer in the last `days` days: they are not asked again so soon."""
+    from ..models import DoctorOffer
+
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    rows = db.scalars(select(DoctorOffer.resolved_at).where(DoctorOffer.user_id == user_id, DoctorOffer.resolution == "dismissed")).all()
+    return any(r is not None and (r if r.tzinfo else r.replace(tzinfo=timezone.utc)) > since for r in rows)
+
+
+def offer_for_trend(db: Session, user_id) -> None:
+    """Offer a doctor when behaviour over time says the person is getting worse. make_offer already skips an open offer or case."""
+    from . import trend
+
+    if trend.compute(db, user_id).status == "worse" and not recently_dismissed(db, user_id):
+        make_offer(db, user_id, "trend")
 
 
 def resolve_offers(db: Session, user_id, resolution: str) -> None:

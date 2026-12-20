@@ -79,6 +79,9 @@ def send(body: MessageIn, user: User = Depends(get_current_user), db: Session = 
         from ..services import consult
 
         consult.make_offer(db, user.id, "urgent_message", message_id=msg.id)
+    from ..services import consult
+
+    consult.offer_for_trend(db, user.id)
     return _out(msg)
 
 

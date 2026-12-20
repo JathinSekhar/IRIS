@@ -100,6 +100,10 @@ def checkin_status(db: Session, user: User, now: datetime | None = None) -> Chec
     safety = last_done.safety_flag if last_done else False
 
     if due_at and due_at > now:
+        from .services import trend   # here, not at the top: trend imports models that import this module's neighbours
+
+        if user.role == "user" and now - done_at >= timedelta(days=trend.EARLY_CHECKIN_DAYS) and trend.compute(db, user.id, now).message_worse:
+            return CheckinStatus(state="due", last_completed_at=done_at, next_due_at=now, safety_flag=safety, prompt=True)
         return CheckinStatus(state="ok", last_completed_at=done_at, next_due_at=due_at, safety_flag=safety)
 
     state = "due" if last_done else "none"
