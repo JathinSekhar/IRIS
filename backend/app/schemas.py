@@ -597,3 +597,19 @@ class EscalateIn(BaseModel):
 class ReviewIn(BaseModel):
     urgency: Literal["low", "medium", "high"]
     notes: str = Field(default="", max_length=2000)
+
+
+class TrendCheckin(BaseModel):
+    created_at: datetime
+    phq9: int | None
+    gad7: int | None
+    risk: str
+
+
+class TrendOut(BaseModel):
+    """Behaviour over time, for reviewers and doctors only. Rules decide the status; nothing here is shown to the student."""
+    status: Literal["worse", "steady", "better", "unknown"]
+    reasons: list[str]
+    checkins: list[TrendCheckin]      # completed check-ins, oldest first, at most 6
+    weekly: list[int]                 # medium + high messages in each of the last 4 weeks, oldest first
+    message_worse: bool
