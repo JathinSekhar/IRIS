@@ -614,7 +614,7 @@ class TrendOut(BaseModel):
     status: Literal["worse", "steady", "better", "unknown"]
     reasons: list[str]
     checkins: list[TrendCheckin]      # completed check-ins, oldest first, at most 6
-    weekly: list[int]                 # medium + high messages in each of the last 4 weeks, oldest first
+    weekly: list[int]                 # medium + high messages in each of the last 4 weeks, oldest first (a count of messages, for the bars)
     message_worse: bool
 
 

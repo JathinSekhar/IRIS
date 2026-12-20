@@ -1,7 +1,7 @@
 """Behaviour over time: is a student getting worse, steady or better? Rules only, from data IRIS already trusts.
 
 * Check-ins: the latest completed check-in against the one before (PHQ-9, GAD-7, and the C-SSRS safety floor).
-* Messages: medium-or-high rated messages in the last 14 days against the 14 days before.
+* Messages: days with a medium-or-high rated message in the last 14 days against the 14 days before (a burst in one evening counts once).
 
 A better trend is information only: it never lowers a priority. The AI never decides any of this.
 """
@@ -72,12 +72,12 @@ def compute(db: Session, user_id: uuid.UUID, now: datetime | None = None) -> Tre
 
     cut = now - timedelta(days=WINDOW_DAYS)
     concerning = [_aware(at) for at, urgency in rated if urgency in ("medium", "high")]
-    recent = sum(1 for at in concerning if at > cut)
-    before = len(concerning) - recent
+    recent = len({at.date() for at in concerning if at > cut})
+    before = len({at.date() for at in concerning if at <= cut})
     message_worse = recent >= MIN_RECENT and recent > before
     if message_worse:
         worse = True
-        reasons.append(f"{recent} medium or high messages in the last 2 weeks, up from {before}")
+        reasons.append(f"Worrying messages on {recent} days in the last 2 weeks, up from {before}")
     highs = sum(1 for at, urgency in rated if urgency == "high" and _aware(at) > cut)
     if highs:
         reasons.append(f"{highs} high-priority message{'s' if highs > 1 else ''} in the last 2 weeks")

@@ -201,6 +201,9 @@ OFFER_TEXT = {
     "reviewer": ("Would you like to talk to a doctor?",
                  "Someone on our team who read your messages thinks it may help to talk with a doctor. It is your choice, and they may not be able "
                  "to answer straight away."),
+    "trend": ("Would you like to talk to a doctor?",
+              "Things seem to have been hard lately. A doctor on the IRIS team can talk with you here. It is your choice, and they may not be "
+              "able to answer straight away."),
 }
 URGENT_REASONS = ("urgent_message", "high_checkin")
 
