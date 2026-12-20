@@ -1,5 +1,7 @@
-# IRIS online demo: the local SANDBOX (stand-in sign-in, throwaway database, fictional accounts) as one web service.
-# It is a prototype that no clinician has reviewed: always run it with IRIS_DEMO_PASSWORD set, and never invite real people to use it.
+# IRIS as one web service. Two modes, picked by IRIS_MODE:
+#   (unset)  the demo SANDBOX: stand-in sign-in, a throwaway database and fictional accounts (the Render demo). Run it with IRIS_DEMO_PASSWORD set.
+#   real     the real app: Supabase sign-in and the Supabase Postgres database (the Hugging Face Space). Migrations run on every start.
+# Either way it is a prototype that no clinician has reviewed: keep an access password on and never invite the public.
 
 FROM node:22-slim AS web
 WORKDIR /web
@@ -19,5 +21,5 @@ COPY --from=web /web/dist frontend/dist
 
 ENV PYTHONUNBUFFERED=1 IRIS_DEMO_HOST=0.0.0.0 IRIS_DEMO_WEB_DIR=/app/frontend/dist
 WORKDIR /app/backend
-EXPOSE 8000
-CMD ["python", "-m", "devtools.demo_server"]
+EXPOSE 8000 7860
+CMD ["sh", "-c", "if [ \"$IRIS_MODE\" = real ]; then alembic upgrade head && export IRIS_WEB_DIR=/app/frontend/dist && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860} --proxy-headers --forwarded-allow-ips '*'; else exec python -m devtools.demo_server; fi"]

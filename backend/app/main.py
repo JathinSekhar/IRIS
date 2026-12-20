@@ -8,6 +8,7 @@ from .auth_service import AuthError
 from .config import settings
 from .db import IS_SQLITE, Base, engine
 from .routers import auth, checkin, consults, doctor, messages, reviewer
+from .web import add_access_gate, serve_website
 
 
 @asynccontextmanager
@@ -43,3 +44,9 @@ app.include_router(consults.router)
 @app.get("/api/health", tags=["meta"])
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+if settings.access_password:
+    add_access_gate(app, settings.access_password, settings.cookie_secure)
+if settings.web_dir:
+    serve_website(app, settings.web_dir)   # last: its catch-all route must come after every API route

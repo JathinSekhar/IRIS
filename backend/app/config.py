@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     refresh_cookie_days: int = 7
     cors_origins: list[str] = ["http://localhost:5173"]
+    # One service for the whole site (used by the Docker image): the built website, served by this API server.
+    web_dir: str = ""
+    # Optional access password in front of everything but the landing and emergency pages (a prototype that is not clinically reviewed).
+    access_password: str = ""
 
     # The ML package (rule layer, decision policy, support wording) lives in the repository's `ml/` folder.
     ml_path: str = str(BACKEND_DIR.parent / "ml")
