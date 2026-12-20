@@ -1,3 +1,14 @@
+---
+title: IRIS
+emoji: 🫶
+colorFrom: indigo
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+short_description: Student mental-health support triage prototype
+---
+
 # IRIS: Intent and Risk Intelligence System
 
 AI-assisted mental-health support triage: **Baseline assessment, detection, decision, routing, human oversight.**
