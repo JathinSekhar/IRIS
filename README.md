@@ -1,14 +1,3 @@
----
-title: IRIS
-emoji: 🫶
-colorFrom: indigo
-colorTo: blue
-sdk: docker
-app_port: 7860
-pinned: false
-short_description: Student mental-health support triage prototype
----
-
 # IRIS: Intent and Risk Intelligence System
 
 AI-assisted mental-health support triage: **Baseline assessment, detection, decision, routing, human oversight.**
@@ -39,7 +28,7 @@ Watch the project walkthrough to see the IRIS workflow, including the user journ
 | Backend  | FastAPI, SQLAlchemy 2, Alembic migrations, Pydantic 2                                       |
 | Database | Supabase Postgres (Mumbai), Row Level Security on every table                               |
 | Auth     | Supabase Auth (email confirmation, password reset); tokens kept in `httpOnly` cookies       |
-| Tests    | pytest: 226 backend tests (auth, check-in, chat, review queue, doctor flow, consent, audit); 589 ML tests          |
+| Tests    | pytest: 315 backend tests (auth, check-in, chat, review queue, doctor flow, consent, audit); 589 ML tests          |
 
 ## Set up Supabase (once)
 
@@ -50,6 +39,11 @@ Watch the project walkthrough to see the IRIS workflow, including the user journ
    SMTP provider. Supabase's built-in email service is heavily rate-limited and sends only to project team members.
 4. Copy `backend/.env.example` to `backend/.env` and fill in the connection string, project URL and the **anon /
    publishable** key (Project Settings, API). Do **not** use the `service_role` key anywhere in this project.
+
+## Online
+
+- The real app (Supabase database, access password): see [docs/REAL_APP_ON_RENDER.md](docs/REAL_APP_ON_RENDER.md).
+- The sandbox demo with fictional accounts: see [docs/DEPLOY_ONLINE.md](docs/DEPLOY_ONLINE.md).
 
 ## Run it locally
 
@@ -106,7 +100,7 @@ frontend/src/
 - **Guardian consent for under-18s is recorded as `pending` but not verified.** Supabase Auth only emails the person
   signing up, so emailing a guardian needs a separate email service (SMTP or similar).
 - No account lockout beyond Supabase's built-in rate limits.
-- Migrations 0002 to 0006 (chat and doctor tables) are not applied to Supabase yet; the doctor feature has only been run in the sandbox.
+- The doctor flow has been checked on the live app with one test doctor account, not yet end to end with a real student and a real doctor.
 - The consent text does not yet mention the doctor feature or the optional AI; message text is not encrypted and has no retention period.
 - Video calls use a public STUN server and no TURN relay, so they can fail on strict networks.
 - The questionnaire is English only. Question text has not yet been reviewed by a clinician (see architecture doc).
